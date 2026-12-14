@@ -19,6 +19,7 @@ type Route =
 
 function parseRoute(): Route {
   const path = window.location.hash.replace(/^#/, '') || '/'
+  if (previewMode && path.includes('super-admin')) return { type: 'home' }
   if (path === '/') return { type: 'home' }
   const match = path.match(/^\/(customer|store-admin|rider|super-admin)\/(signin|signup|dashboard|shop|orders|order\/([^/]+))$/)
   if (!match) {
@@ -34,6 +35,9 @@ function parseRoute(): Route {
   return { type: segment as 'signin' | 'signup' | 'dashboard', role }
 }
 
+// GitHub Pages is a frontend-only preview; production builds keep the real API.
+const previewMode = import.meta.env.BASE_URL !== '/'
+
 export default function App() {
   const [route, setRoute] = useState<Route>(parseRoute())
   useEffect(() => {
@@ -42,8 +46,8 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  if (route.type === 'home') return <RoleSelection />
-  if (route.type === 'admin-chats') return <AdminChatOverview />
+  if (route.type === 'home') return <RoleSelection previewMode={previewMode} />
+  if (route.type === 'admin-chats') return previewMode ? <RoleSelection previewMode /> : <AdminChatOverview />
   if (route.type === 'commerce') return <><OrderCenter role={route.role} mode={route.mode} orderId={route.orderId} /></>
   if (route.type === 'dashboard') return <><Dashboard role={route.role} />{route.role === 'store' && <StoreLocationPermission />}{route.role === 'customer' && <CustomerLocationPermission />}</>
   if (route.type === 'signup' && route.role !== 'admin') return <SignUp role={route.role as Exclude<RoleKey, 'admin'>} />
