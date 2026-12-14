@@ -1,10 +1,10 @@
 import type { RoleKey, Session } from './types'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+const PREVIEW_MODE = import.meta.env.BASE_URL !== '/'\nconst API_BASE_URL = PREVIEW_MODE ? '' : (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 const apiUrl = (path: string) => `${API_BASE_URL}${path}`
 
 const request = async <T>(path: string, options: RequestInit = {}): Promise<T> => {
-  const token = localStorage.getItem('bi-quicker:token')
+  if (PREVIEW_MODE) {\n    if (path === '/api/vendors') {\n      const { getVendors } = await import('./commerce')\n      return getVendors().map(v => ({ ...v })) as T\n    }\n    if (path === '/api/orders' && (!options.method || options.method === 'GET')) return [] as T\n    throw new Error(path.includes('/payment/') ? 'Payments are disabled in frontend preview mode.' : 'This action is simulated or unavailable in frontend preview mode. No production API is contacted.')\n  }\n  const token = localStorage.getItem('bi-quicker:token')
   const response = await fetch(apiUrl(path), {
     ...options,
     headers: {
